@@ -3,7 +3,7 @@ use std::error::Error;
 
 use advent_of_code_2021::shared::{PartSolution, Parts};
 
-advent_of_code_2021::solution!();
+advent_of_code_2021::solution!(99_394_899_891_971_u64, 92_171_126_131_911_u64);
 
 #[derive(Hash, Eq, PartialEq)]
 enum Register {
@@ -220,38 +220,99 @@ fn number_to_vec(mut input: u64) -> Vec<u32> {
     vec
 }
 
-fn find_maximum_version_number(instructions: &[Instruction]) -> u64 {
-    let mut v: u64 = 99_999_999_999_999;
+const BLOCK_LENGTH: usize = 18;
 
-    loop {
-        let input = number_to_vec(v);
+/// One `inp`-led block of MONAD, which treats `z` as a stack of base-26 values.
+enum Block {
+    /// `div z 1`: pushes the digit plus `push_offset`.
+    Push { push_offset: i64 },
+    /// `div z 26`: pops a value, and `z` only shrinks when the digit equals that value plus `check_offset`.
+    Pop { check_offset: i64 },
+}
 
-        v -= 1;
+#[derive(Clone, Copy)]
+enum Search {
+    Largest,
+    Smallest,
+}
 
-        if input.contains(&0) {
-            continue;
+fn parse_blocks(instructions: &[Instruction]) -> Vec<Block> {
+    let (blocks, remainder) = instructions.as_chunks::<BLOCK_LENGTH>();
+
+    assert!(
+        remainder.is_empty(),
+        "MONAD consists of {}-instruction blocks",
+        BLOCK_LENGTH
+    );
+
+    blocks
+        .iter()
+        .map(|block| {
+            let Instruction::Div(Register::Z, RegisterOrValue::Value(divisor)) = block[4] else {
+                panic!("Expected `div z <value>` at offset 4");
+            };
+
+            let Instruction::Add(Register::X, RegisterOrValue::Value(check_offset)) = block[5]
+            else {
+                panic!("Expected `add x <value>` at offset 5");
+            };
+
+            let Instruction::Add(Register::Y, RegisterOrValue::Value(push_offset)) = block[15]
+            else {
+                panic!("Expected `add y <value>` at offset 15");
+            };
+
+            match divisor {
+                1 => Block::Push { push_offset },
+                26 => Block::Pop { check_offset },
+                _ => panic!("Unexpected `div z {}`", divisor),
+            }
+        })
+        .collect()
+}
+
+fn find_model_number(instructions: &[Instruction], search: Search) -> u64 {
+    let blocks = parse_blocks(instructions);
+
+    let mut digits = vec![0_i64; blocks.len()];
+    let mut pushed = Vec::new();
+
+    for (index, block) in blocks.iter().enumerate() {
+        match *block {
+            Block::Push { push_offset } => pushed.push((index, push_offset)),
+            Block::Pop { check_offset } => {
+                let (push_index, push_offset) = pushed.pop().expect("Every pop has a push");
+
+                // digits[index] == digits[push_index] + difference
+                let difference = push_offset + check_offset;
+
+                let push_digit = match search {
+                    Search::Largest => 9.min(9 - difference),
+                    Search::Smallest => 1.max(1 - difference),
+                };
+
+                digits[push_index] = push_digit;
+                digits[index] = push_digit + difference;
+            },
         }
-
-        let alu = Alu::new(instructions, input);
-
-        if let Ok(n) = alu.process()
-            && n == 0
-        {
-            println!("{} is a valid number", v);
-            break;
-        }
-
-        println!(
-            "{:?}: {}, {}, {}, {}",
-            v + 1,
-            alu.w.get(),
-            alu.x.get(),
-            alu.y.get(),
-            alu.z.get()
-        );
     }
 
-    v
+    assert!(pushed.is_empty(), "Every push has a pop");
+
+    let model_number = digits.into_iter().fold(0, |number, digit| {
+        number * 10 + u64::try_from(digit).unwrap()
+    });
+
+    let alu = Alu::new(instructions, number_to_vec(model_number));
+
+    assert_eq!(
+        Some(0),
+        alu.process().ok(),
+        "MONAD rejects {}",
+        model_number
+    );
+
+    model_number
 }
 
 impl Parts for Solution {
@@ -260,15 +321,15 @@ impl Parts for Solution {
 
         let instructions = parse_lines(&lines);
 
-        let result = find_maximum_version_number(&instructions);
-
-        PartSolution::U64(result)
+        PartSolution::U64(find_model_number(&instructions, Search::Largest))
     }
 
     fn part_2(&self, input: &str) -> PartSolution {
-        let _lines: Vec<&str> = input.lines().collect();
+        let lines: Vec<&str> = input.lines().collect();
 
-        PartSolution::None
+        let instructions = parse_lines(&lines);
+
+        PartSolution::U64(find_model_number(&instructions, Search::Smallest))
     }
 }
 
@@ -287,6 +348,7 @@ mod test {
     }
 
     mod part_1 {
+        use advent_of_code_2021::test_part_1;
         use pretty_assertions::assert_eq;
 
         use super::get_example;
@@ -294,7 +356,7 @@ mod test {
 
         #[test]
         fn outcome() {
-            // assert_eq!((Solution {}).part_1(), PartSolution::U32(329));
+            test_part_1!(99_394_899_891_971_u64);
         }
 
         #[test]
@@ -313,6 +375,15 @@ mod test {
             let result = alu.process();
 
             assert_eq!(1, result.unwrap());
+        }
+    }
+
+    mod part_2 {
+        use advent_of_code_2021::test_part_2;
+
+        #[test]
+        fn outcome() {
+            test_part_2!(92_171_126_131_911_u64);
         }
     }
 }
