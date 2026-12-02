@@ -1,9 +1,9 @@
 use core::fmt;
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 use hashbrown::HashSet;
 
-advent_of_code_2021::solution!(329_u32);
+advent_of_code::solution!(329_u32);
 
 #[derive(PartialEq, Eq, Debug)]
 enum Cucumber {
@@ -175,7 +175,7 @@ impl Parts for Solution {
 mod test {
     use std::sync::LazyLock;
 
-    use advent_of_code_2021::shared::solution::{read_file_examples, read_file_examples_part};
+    use advent_of_code::solution::{read_file_examples, read_file_examples_part};
 
     use crate::DAY;
 
@@ -193,7 +193,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use super::get_example;

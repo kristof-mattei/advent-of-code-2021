@@ -2,10 +2,10 @@
 
 use std::cell::Cell;
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 use hashbrown::HashSet;
 
-advent_of_code_2021::solution!(585_u32, 827_904_usize);
+advent_of_code::solution!(585_u32, 827_904_usize);
 
 fn parse_lines(lines: &[&str]) -> Vec<Vec<u32>> {
     let mut field: Vec<Vec<u32>> = Vec::new();
@@ -255,7 +255,7 @@ impl Parts for Solution {
 mod test {
     use std::sync::LazyLock;
 
-    use advent_of_code_2021::shared::solution::read_file_examples;
+    use advent_of_code::solution::read_file_examples;
 
     use crate::DAY;
 
@@ -267,7 +267,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use super::get_example;
@@ -292,7 +292,7 @@ mod test {
 
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use super::get_example;
