@@ -1,8 +1,8 @@
 #![expect(clippy::missing_assert_message, reason = "Non-production code")]
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 
-advent_of_code_2021::solution!(971_u32, 831_996_589_851_u64);
+advent_of_code::solution!(971_u32, 831_996_589_851_u64);
 
 #[derive(Debug, PartialEq, Eq)]
 struct Packet {
@@ -332,7 +332,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use crate::{Packet, PacketInside, calculate_version_sum, parse_packet_string};
@@ -610,7 +610,7 @@ mod test {
 
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use crate::{calculate_deep_packet_value, parse_packet_string};

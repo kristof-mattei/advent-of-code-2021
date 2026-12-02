@@ -1,8 +1,8 @@
 #![expect(clippy::too_many_lines, reason = "Non-production code")]
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 
-advent_of_code_2021::solution!();
+advent_of_code::solution!();
 
 #[derive(Debug)]
 struct Beacon {
@@ -218,7 +218,7 @@ impl Parts for Solution {
 mod test {
     use std::sync::LazyLock;
 
-    use advent_of_code_2021::shared::solution::read_file_examples;
+    use advent_of_code::solution::read_file_examples;
 
     use crate::DAY;
 
@@ -228,8 +228,7 @@ mod test {
         EXAMPLE.lines().collect()
     }
     mod part_1 {
-        use advent_of_code_2021::shared::PartSolution;
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::{PartSolution, test_part_1};
 
         use super::get_example;
         use crate::{calculate_permutations, parse_lines};
@@ -250,8 +249,7 @@ mod test {
     }
 
     mod part_2 {
-        use advent_of_code_2021::shared::PartSolution;
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::{PartSolution, test_part_2};
 
         #[test]
         fn outcome() {

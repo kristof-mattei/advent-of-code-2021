@@ -1,8 +1,8 @@
 use std::cell::Cell;
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 
-advent_of_code_2021::solution!(12246_i32, 3528_u32);
+advent_of_code::solution!(12246_i32, 3528_u32);
 
 struct Probe {
     velocity_x: Cell<i32>,
@@ -201,7 +201,7 @@ mod test {
     mod part_1 {
         use std::cell::Cell;
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use crate::{Probe, Target, find_max_y};
@@ -434,7 +434,7 @@ mod test {
 
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use crate::{Target, count_hits};

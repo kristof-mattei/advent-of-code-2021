@@ -1,6 +1,6 @@
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 
-advent_of_code_2021::solution!(1722_u32, 1748_u32);
+advent_of_code::solution!(1722_u32, 1748_u32);
 
 fn parse_lines(lines: &[&str]) -> Vec<u32> {
     lines.iter().map(|s| s.parse::<u32>().unwrap()).collect()
@@ -56,7 +56,7 @@ impl Parts for Solution {
 mod test {
     use std::sync::LazyLock;
 
-    use advent_of_code_2021::shared::solution::read_file_examples;
+    use advent_of_code::solution::read_file_examples;
 
     use crate::DAY;
 
@@ -68,7 +68,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use crate::test::get_example;
@@ -90,7 +90,7 @@ mod test {
     }
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use crate::test::get_example;

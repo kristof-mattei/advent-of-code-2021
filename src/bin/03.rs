@@ -1,5 +1,5 @@
-use advent_of_code_2021::shared::{PartSolution, Parts};
-advent_of_code_2021::solution!(4_160_394_u32, 4_125_600_u32);
+use advent_of_code::{PartSolution, Parts};
+advent_of_code::solution!(4_160_394_u32, 4_125_600_u32);
 
 fn parse_diagnostic_report(diagnostic_report_lines: &[u32], bits_to_consider: usize) -> (u32, u32) {
     let mut set_count_by_column: Vec<u32> = vec![0; bits_to_consider];
@@ -128,7 +128,7 @@ impl Parts for Solution {
 mod test {
     use std::sync::LazyLock;
 
-    use advent_of_code_2021::shared::solution::read_file_examples;
+    use advent_of_code::solution::read_file_examples;
 
     use crate::DAY;
 
@@ -140,7 +140,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use crate::test::get_example;
@@ -165,7 +165,7 @@ mod test {
     }
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use crate::test::get_example;

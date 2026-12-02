@@ -2,9 +2,9 @@
 
 use std::fmt::Debug;
 
-use advent_of_code_2021::shared::{PartSolution, Parts};
+use advent_of_code::{PartSolution, Parts};
 
-advent_of_code_2021::solution!(4243_u32, 4701_u32);
+advent_of_code::solution!(4243_u32, 4701_u32);
 
 static COMMA_WIDTH: usize = 1;
 static BRACE_WIDTH: usize = 1;
@@ -314,7 +314,7 @@ mod test {
 
     mod part_1 {
 
-        use advent_of_code_2021::test_part_1;
+        use advent_of_code::test_part_1;
         use pretty_assertions::assert_eq;
 
         use crate::{
@@ -815,7 +815,7 @@ mod test {
 
     mod part_2 {
 
-        use advent_of_code_2021::test_part_2;
+        use advent_of_code::test_part_2;
         use pretty_assertions::assert_eq;
 
         use crate::{find_combination_with_highest_magnitude, parse_lines, parse_snailfish_pair};
