@@ -12,8 +12,8 @@
     ],
     "dictionaries": ["project-words", "bash", "docker", "rust", "rust-crates"],
     "ignorePaths": [
-        "**/example.txt",
-        "**/input.txt",
+        "**/examples/*.txt",
+        "**/inputs/*.txt",
         ".git",
         "CHANGELOG.md",
         "Cargo.lock",
