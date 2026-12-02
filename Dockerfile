@@ -1,26 +1,22 @@
-# syntax=docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
-# check=skip=SecretsUsedInArgOrEnv,error=true
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# check=skip=SecretsUsedInArgOrEnv;error=true
 
 # Rust toolchain setup
-FROM --platform=${BUILDPLATFORM} rust:1.99.0-slim-trixie@sha256:0952c7a429d2f53c7f1f5e0796190690e7d8db367ec4a66ce0419763b9e5e0d0 AS rust-base
+FROM --platform=${BUILDPLATFORM} rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS rust-base
 
 ARG APPLICATION_NAME
 ARG DEBIAN_FRONTEND=noninteractive
 
-RUN rm -f /etc/apt/apt.conf.d/docker-clean \
-    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
-
 RUN apt-get update \
     && apt-get upgrade --yes \
     && apt-get install --no-install-recommends --yes \
-        build-essential \
-        musl-dev \
         patch \
-        xz-utils
+        xz-utils \
+    && rm --recursive --force /var/lib/apt/lists/*
 
-# trixie only has cargo-auditable 0.6.6, we need >= 0.6.7 for a bare linker (see build.sh)
-ADD --checksum=sha256:7676443367c5e33d9fb22acef63cccb5e9202de12dae1b0579995eb3e2bc7a18 https://github.com/rust-secure-code/cargo-auditable/releases/download/v0.7.7/cargo-auditable-x86_64-unknown-linux-musl.tar.xz /tmp/cargo-auditable-x86_64.tar.xz
-ADD --checksum=sha256:c324af56990601354bbf40080f582ba46f8ec8b807a1388e25bb7e429d285c18 https://github.com/rust-secure-code/cargo-auditable/releases/download/v0.7.7/cargo-auditable-aarch64-unknown-linux-musl.tar.xz /tmp/cargo-auditable-aarch64.tar.xz
+# trixie only has cargo-auditable 0.6.6, we need >= 0.6.7 for a bare linker
+ADD --checksum=sha256:6de0005fc0d414551da45d679bca258565d521ff8ee51c9da10ceed6b957a033 https://github.com/rust-secure-code/cargo-auditable/releases/download/v0.7.8/cargo-auditable-x86_64-unknown-linux-musl.tar.xz /tmp/cargo-auditable-x86_64.tar.xz
+ADD --checksum=sha256:3a84e9242f1309e519e7eeb941e08c7857ca62ce663913c222a73481120461a5 https://github.com/rust-secure-code/cargo-auditable/releases/download/v0.7.8/cargo-auditable-aarch64-unknown-linux-musl.tar.xz /tmp/cargo-auditable-aarch64.tar.xz
 
 RUN tar --extract --xz --no-same-owner --strip-components 1 \
         --directory /usr/local/cargo/bin \
@@ -38,8 +34,17 @@ RUN tar --extract --gzip --no-same-owner --strip-components 2 \
         --wildcards "*/bin/mold" \
     && rm /tmp/mold-*.tar.gz
 
+ENV CC_x86_64_unknown_linux_musl=x86_64-linux-musl-gcc \
+    CC_aarch64_unknown_linux_musl=aarch64-linux-musl-gcc \
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=mold \
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=mold \
+    RUSTFLAGS="-Clink-self-contained=yes -Clinker-flavor=ld"
+
 FROM rust-base AS rust-linux-amd64
 ARG TARGET=x86_64-unknown-linux-musl
+ARG TARGETVARIANT
+# empty TARGETVARIANT adds nothing, v3 becomes -Ctarget-cpu=x86-64-v3
+ENV RUSTFLAGS="${RUSTFLAGS}${TARGETVARIANT:+ -Ctarget-cpu=x86-64-}${TARGETVARIANT}"
 
 FROM rust-base AS rust-linux-arm64
 ARG TARGET=aarch64-unknown-linux-musl
@@ -50,42 +55,31 @@ FROM rust-linux-${TARGETARCH} AS rust-cargo-build
 ARG TARGETARCH
 # linux or ...
 ARG TARGETOS
-# used by `build.sh`, v2, v3 or empty
+# v2, v3 or empty
 ARG TARGETVARIANT
+# Rust target triple, set in `rust-linux-amd64` or `rust-linux-arm64`
+ARG TARGET
 # like TARGETPLATFORM, but with dashes
 ARG TARGETPLATFORMDASH="${TARGETOS}-${TARGETARCH}-${TARGETVARIANT:-base}"
 ARG CARGO_TARGET_DIR=/build/target/${TARGETPLATFORMDASH}
 
-COPY ./build-scripts /build-scripts
+# Debian architecture names match TARGETARCH for amd64 and arm64
+RUN if [ "$(dpkg --print-architecture)" != "${TARGETARCH}" ]; then dpkg --add-architecture "${TARGETARCH}"; fi \
+    && apt-get update \
+    && apt-get install --no-install-recommends --yes "musl-tools:${TARGETARCH}" \
+    && rm --recursive --force /var/lib/apt/lists/*
 
-RUN /build-scripts/setup-env.sh
+RUN rustup target add "${TARGET}"
 
-RUN rustup target add ${TARGET}
-
-# The following block
-# creates an empty app, and we copy in Cargo.toml and Cargo.lock as they represent our dependencies
-# This allows us to copy in the source in a different layer which in turn allows us to leverage Docker's layer caching
-# That means that if our dependencies don't change rebuilding is much faster
+# building an empty app with only the manifests and Cargo.lock puts the dependencies in their own layer, which Docker's layer cache reuses while they do not change
 WORKDIR /build
+RUN cargo init --bin --vcs none --name "${APPLICATION_NAME}"
 COPY ./.cargo ./.cargo
 COPY ./Cargo.toml ./Cargo.lock ./
 
-# main crate
-WORKDIR /build/crates/
-RUN cargo new --bin --vcs none ${APPLICATION_NAME}
-COPY ./crates/${APPLICATION_NAME}/Cargo.toml ./${APPLICATION_NAME}/Cargo.toml
-RUN echo "fn main() {}" > ./${APPLICATION_NAME}/src/build.rs
-
-# repeat this for each crate
-WORKDIR /build/crates/
-RUN cargo new --lib --vcs none shared
-COPY ./crates/shared/Cargo.toml ./shared/Cargo.toml
-
-WORKDIR /build
-
 RUN cargo fetch --locked
 
-RUN /build-scripts/build.sh build --frozen --release
+RUN cargo auditable build --frozen --release --target "${TARGET}"
 
 # Rust full build
 FROM rust-cargo-build AS rust-build
@@ -93,23 +87,19 @@ FROM rust-cargo-build AS rust-build
 WORKDIR /build
 
 # now we copy in the source which is more prone to changes and build it
-COPY ./crates ./crates
+COPY ./src ./src
 
-# ensure cargo picks up on the fact that we copied in our code
-RUN find ./crates -type f -name '*.rs' -exec touch {} +
+# the copied sources get a newer mtime than the empty app's build, so cargo rebuilds them
+RUN find ./src -type f -name '*.rs' -exec touch {} +
 
 ENV PATH="/output/bin:$PATH"
-
-# build with sources with default version number
-RUN /build-scripts/build.sh build --frozen --release
 
 # apply version bump (if any)
 COPY ./version-bump.patch ./
 RUN [ ! -s version-bump.patch ] || patch --strip 1 < version-bump.patch
 
-# build with new version number, minor update
 # --release not needed, it is implied with install
-RUN /build-scripts/build.sh install --frozen --path "./crates/${APPLICATION_NAME}/" --root /output
+RUN cargo auditable install --frozen --path . --root /output --target "${TARGET}"
 
 # Final stage, no `BUILDPLATFORM`, this one is run where it is deployed
 FROM scratch

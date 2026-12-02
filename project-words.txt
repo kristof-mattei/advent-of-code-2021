@@ -7,7 +7,7 @@ buildcache
 cinstrument
 cliffignore
 ctarget
-cttc
+deque
 dorny
 endfor
 endmacro
@@ -15,10 +15,10 @@ errorlens
 grcov
 headgreen
 idents
+kjanat
 kristof
 lintian
 mattei
-mimalloc
 mkhl
 monomorphization
 multiplatform
@@ -31,10 +31,12 @@ playfields
 postprocessors
 profraw
 pyflakes
+qlty
+qltysh
 rawfile
 retag
 retagging
-rhysd
+retags
 rustflags
 samply
 sccache
@@ -44,7 +46,7 @@ slurpfile
 startswith
 striptags
 subpacket
-swellaby
+supertrait
 taiki
 targetplatformdash
 telem
@@ -59,3 +61,4 @@ unseparated
 usernamehw
 vadimcn
 zizmor
+zizmor's

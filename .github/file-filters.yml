@@ -1,6 +1,5 @@
 shared: &shared
   - ".github/**"
-  - "build-scripts/**"
 docker:
   - *shared
   - ".dockerignore"
@@ -9,7 +8,8 @@ rust: &rust
   - *shared
   - "**/*.toml"
   - ".cargo/**"
-  - "crates/**"
+  - "src/**"
+  - "tests/**"
   - Cargo.lock
 deb:
   - *rust
